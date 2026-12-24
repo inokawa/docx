@@ -13,7 +13,7 @@ import type { Table } from "@file/table";
 import { XmlComponent } from "@file/xml-components";
 
 import { FootnoteAttributes } from "./footnote-attributes";
-import { withNoteMark } from "./note-paragraph";
+import { noteContent } from "./note-paragraph";
 import { FootnoteRefRun } from "./run/footnote-ref-run";
 
 /**
@@ -95,6 +95,6 @@ export class Footnote extends XmlComponent {
             }),
         );
 
-        this.root.push(...withNoteMark(options.children, new FootnoteRefRun()));
+        this.root.push(...noteContent(options.children, options.type ? undefined : "FootnoteText", new FootnoteRefRun()));
     }
 }

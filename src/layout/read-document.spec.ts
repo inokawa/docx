@@ -903,11 +903,11 @@ describe("readDocument", () => {
                 { type: "marker", name: "footnote 1" },
                 { type: "text", text: "1", font: {} },
             ]);
-            // The footnote starts with its number, in docx's FootnoteReference style, in superscript: 6.5 points of 10, in a
-            // line of 10
+            // The footnote is in docx's FootnoteText style, of 10 points, and starts with its number, in its FootnoteReference
+            // style, in superscript: 6.5 points of 10, in a line of 10
             expect((content.footnotes.get("footnote 1")![0] as ParagraphBlock).items).to.deep.equal([
                 { type: "text", text: "1", font: { size: 6.5, lineSize: 10 } },
-                { type: "text", text: "Note", font: {} },
+                { type: "text", text: "Note", font: { size: 10 } },
             ]);
             // A reference to a footnote the document doesn't have is numbered, and has nothing to place
             expect(itemsOf(content, 1)).to.deep.include({ type: "text", text: "2", font: { size: 6.5, lineSize: 10 } });
@@ -1228,13 +1228,13 @@ describe("readDocument", () => {
                     sections: [{ children: [new Paragraph({ children: [new FootnoteReferenceRun(1), new EndnoteReferenceRun(1)] })] }],
                 });
             };
-            // docx's note text styles are smaller than Normal, but its notes' paragraphs are in Normal, and so is the empty
+            // docx's note text styles are smaller than Normal, but with the notes' paragraphs in Normal, so is the empty
             // paragraph, as Word made it a line of Normal in such notes (word-notes-final-table.docx NF1, NF2)
-            const [, , normal] = [...withTable().footnotes.values()][0];
+            const [, , normal] = [...withTable([], "Normal").footnotes.values()][0];
             expect(normal).to.deep.include({ type: "paragraph", items: [] });
             expect(normal).not.to.have.property("unsupported");
             // With a paragraph in another style, such as the footnote text style, which Word gives it isn't known
-            const [, , styled] = [...withTable([], "FootnoteText").footnotes.values()][0];
+            const [, , styled] = [...withTable().footnotes.values()][0];
             expect(styled).to.deep.include({
                 type: "paragraph",
                 items: [],
