@@ -47,6 +47,7 @@ describe("Footnote", () => {
                     },
                     {
                         "w:p": [
+                            { "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "FootnoteText" } } }] },
                             {
                                 "w:r": [
                                     {
@@ -104,6 +105,7 @@ describe("Footnote", () => {
                     },
                     {
                         "w:p": [
+                            { "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "FootnoteText" } } }] },
                             {
                                 "w:r": [
                                     {
@@ -140,6 +142,7 @@ describe("Footnote", () => {
                     },
                     {
                         "w:p": [
+                            { "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "FootnoteText" } } }] },
                             {
                                 "w:r": [
                                     {
@@ -178,8 +181,30 @@ describe("Footnote", () => {
                 ],
             });
             expect(new Formatter().format(new Footnote({ id: 2, children: [new Paragraph({})] }))).to.deep.equal({
-                "w:footnote": [{ _attr: { "w:id": 2 } }, { "w:p": [mark] }],
+                "w:footnote": [
+                    { _attr: { "w:id": 2 } },
+                    { "w:p": [{ "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "FootnoteText" } } }] }, mark] },
+                ],
             });
+        });
+
+        it("should put its paragraphs in FootnoteText, unless they have a style, a heading or a list's", () => {
+            const styleOf = (paragraph: Paragraph): unknown =>
+                new Formatter().format(new Footnote({ id: 1, children: [paragraph] }))["w:footnote"][1]["w:p"][0]["w:pPr"];
+
+            expect(styleOf(new Paragraph({ text: "Text", keepNext: true }))).to.deep.equal([
+                { "w:pStyle": { _attr: { "w:val": "FootnoteText" } } },
+                { "w:keepNext": {} },
+            ]);
+            expect(styleOf(new Paragraph({ text: "Text", style: "Normal" }))).to.deep.equal([
+                { "w:pStyle": { _attr: { "w:val": "Normal" } } },
+            ]);
+            expect(styleOf(new Paragraph({ text: "Text", heading: "Heading1" }))).to.deep.equal([
+                { "w:pStyle": { _attr: { "w:val": "Heading1" } } },
+            ]);
+            expect(JSON.stringify(styleOf(new Paragraph({ text: "Text", bullet: { level: 0 } }))))
+                .to.contain("ListParagraph")
+                .and.not.to.contain("FootnoteText");
         });
 
         it("should leave its paragraphs as they are, so a paragraph in two footnotes has one number in each", () => {
@@ -200,7 +225,12 @@ describe("Footnote", () => {
             const after = new Paragraph("After");
 
             expect(new Formatter().format(new Footnote({ id: 1, children: [table, after] }))).to.deep.equal({
-                "w:footnote": [{ _attr: { "w:id": 1 } }, { "w:p": [mark] }, new Formatter().format(table), new Formatter().format(after)],
+                "w:footnote": [
+                    { _attr: { "w:id": 1 } },
+                    { "w:p": [{ "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "FootnoteText" } } }] }, mark] },
+                    new Formatter().format(table),
+                    new Formatter().format(new Paragraph({ text: "After", style: "FootnoteText" })),
+                ],
             });
         });
 

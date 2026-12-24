@@ -1,4 +1,4 @@
-import { withNoteMark } from "@file/footnotes/footnote/note-paragraph";
+import { noteContent } from "@file/footnotes/footnote/note-paragraph";
 import type { Paragraph } from "@file/paragraph";
 import type { Table } from "@file/table";
 import { XmlComponent } from "@file/xml-components";
@@ -32,6 +32,6 @@ export class Endnote extends XmlComponent {
             }),
         );
 
-        this.root.push(...withNoteMark(options.children, new EndnoteRefRun()));
+        this.root.push(...noteContent(options.children, options.type ? undefined : "EndnoteText", new EndnoteRefRun()));
     }
 }

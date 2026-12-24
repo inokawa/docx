@@ -47,6 +47,7 @@ describe("Endnote", () => {
                     },
                     {
                         "w:p": [
+                            { "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "EndnoteText" } } }] },
                             {
                                 "w:r": [
                                     {
@@ -104,6 +105,7 @@ describe("Endnote", () => {
                     },
                     {
                         "w:p": [
+                            { "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "EndnoteText" } } }] },
                             {
                                 "w:r": [
                                     {
@@ -140,6 +142,7 @@ describe("Endnote", () => {
                     },
                     {
                         "w:p": [
+                            { "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "EndnoteText" } } }] },
                             {
                                 "w:r": [
                                     {
@@ -166,7 +169,12 @@ describe("Endnote", () => {
             const after = new Paragraph("After");
 
             expect(new Formatter().format(new Endnote({ id: 1, children: [table, after] }))).to.deep.equal({
-                "w:endnote": [{ _attr: { "w:id": 1 } }, { "w:p": [mark] }, new Formatter().format(table), new Formatter().format(after)],
+                "w:endnote": [
+                    { _attr: { "w:id": 1 } },
+                    { "w:p": [{ "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "EndnoteText" } } }] }, mark] },
+                    new Formatter().format(table),
+                    new Formatter().format(new Paragraph({ text: "After", style: "EndnoteText" })),
+                ],
             });
         });
 

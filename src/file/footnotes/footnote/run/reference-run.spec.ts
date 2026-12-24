@@ -66,7 +66,7 @@ describe("FootnoteReferenceRun", () => {
             const footnotes = await read("word/footnotes.xml");
             expect(notesIn(footnotes, "footnote")).to.deep.equal(["1: First", "3: Third", "4: Its own", "5: Another"]);
             expect(footnotes).to.contain(
-                `<w:footnote w:id="4"><w:p>${MARK}<w:r><w:t xml:space="preserve">Its own</w:t></w:r></w:p></w:footnote>`,
+                `<w:footnote w:id="4"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${MARK}<w:r><w:t xml:space="preserve">Its own</w:t></w:r></w:p></w:footnote>`,
             );
         });
 
@@ -122,7 +122,7 @@ describe("FootnoteReferenceRun", () => {
             const read = await partsOf(documentWith());
 
             expect(await read("word/footnotes.xml")).to.contain(
-                `<w:footnote w:id="1"><w:p>${MARK}<w:r><w:t xml:space="preserve">Reused</w:t></w:r></w:p></w:footnote>`,
+                `<w:footnote w:id="1"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${MARK}<w:r><w:t xml:space="preserve">Reused</w:t></w:r></w:p></w:footnote>`,
             );
         });
 
@@ -243,7 +243,7 @@ describe("EndnoteReferenceRun with its endnote's content", () => {
         // The key that isn't a number doesn't change the ids after the others
         expect(notesIn(endnotes, "endnote")).to.deep.equal(["2: Given", "3: Its own"]);
         expect(endnotes).to.contain(
-            `<w:endnote w:id="3"><w:p>${ENDNOTE_MARK}<w:r><w:t xml:space="preserve">Its own</w:t></w:r></w:p></w:endnote>`,
+            `<w:endnote w:id="3"><w:p><w:pPr><w:pStyle w:val="EndnoteText"/></w:pPr>${ENDNOTE_MARK}<w:r><w:t xml:space="preserve">Its own</w:t></w:r></w:p></w:endnote>`,
         );
         expect(notesIn(await read("word/footnotes.xml"), "footnote")).to.deep.equal(["1: A footnote"]);
     });
@@ -302,19 +302,29 @@ describe("A note that starts with a table", () => {
 
         const footnotes = await read("word/footnotes.xml");
         const footnote = noteIn(footnotes, "footnote", 1);
-        expect(footnote.startsWith(`<w:footnote w:id="1"><w:p>${MARK}</w:p><w:tbl>`)).to.equal(true);
+        expect(
+            footnote.startsWith(`<w:footnote w:id="1"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${MARK}</w:p><w:tbl>`),
+        ).to.equal(true);
         // Each cell's text is still in a cell of a row, the table's last
         expect(footnote).to.contain(
             `<w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">Footnote cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`,
         );
-        expect(footnote.endsWith(`</w:tbl><w:p><w:r><w:t xml:space="preserve">After</w:t></w:r></w:p></w:footnote>`)).to.equal(true);
+        expect(
+            footnote.endsWith(
+                `</w:tbl><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:t xml:space="preserve">After</w:t></w:r></w:p></w:footnote>`,
+            ),
+        ).to.equal(true);
 
         const own = noteIn(footnotes, "footnote", 2);
-        expect(own.startsWith(`<w:footnote w:id="2"><w:p>${MARK}</w:p><w:tbl>`)).to.equal(true);
+        expect(own.startsWith(`<w:footnote w:id="2"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${MARK}</w:p><w:tbl>`)).to.equal(
+            true,
+        );
         expect(own).to.contain(`<w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">Its own</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`);
 
         const endnote = noteIn(await read("word/endnotes.xml"), "endnote", 1);
-        expect(endnote.startsWith(`<w:endnote w:id="1"><w:p>${ENDNOTE_MARK}</w:p><w:tbl>`)).to.equal(true);
+        expect(
+            endnote.startsWith(`<w:endnote w:id="1"><w:p><w:pPr><w:pStyle w:val="EndnoteText"/></w:pPr>${ENDNOTE_MARK}</w:p><w:tbl>`),
+        ).to.equal(true);
         expect(endnote).to.contain(`<w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">Endnote cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`);
     });
 });

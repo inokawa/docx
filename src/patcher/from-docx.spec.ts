@@ -1685,7 +1685,7 @@ describe("from-docx", () => {
                 ]);
                 expect(footnotes).to.contain("Existing footnote");
                 expect(footnotes).to.contain(
-                    `<w:footnote w:id="2"><w:p>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">New footnote</w:t></w:r></w:p></w:footnote>`,
+                    `<w:footnote w:id="2"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">New footnote</w:t></w:r></w:p></w:footnote>`,
                 );
 
                 // The template already has the footnotes' part, and the footnote styles
@@ -1750,7 +1750,7 @@ describe("from-docx", () => {
                     '<w:endnote w:id="1">',
                 ]);
                 expect(endnotes).to.contain(
-                    `<w:endnote w:id="1"><w:p><w:r><w:rPr><w:rStyle w:val="EndnoteReference"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space="preserve">An endnote</w:t></w:r></w:p></w:endnote>`,
+                    `<w:endnote w:id="1"><w:p><w:pPr><w:pStyle w:val="EndnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="EndnoteReference"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space="preserve">An endnote</w:t></w:r></w:p></w:endnote>`,
                 );
                 expect(await read("word/_rels/document.xml.rels")).to.match(
                     /<Relationship Id="rId[^"]+" Type="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/relationships\/endnotes" Target="endnotes\.xml"\/>/,
@@ -1819,12 +1819,18 @@ describe("from-docx", () => {
                 });
 
                 const footnote = (await read("word/footnotes.xml"))!.match(/<w:footnote w:id="1">.*?<\/w:footnote>/)![0];
-                expect(footnote.startsWith(`<w:footnote w:id="1"><w:p>${FOOTNOTE_MARK}</w:p><w:tbl>`)).to.equal(true);
+                expect(
+                    footnote.startsWith(
+                        `<w:footnote w:id="1"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${FOOTNOTE_MARK}</w:p><w:tbl>`,
+                    ),
+                ).to.equal(true);
                 // The cell's text is still in a cell of a row, the table's last
                 expect(footnote).to.contain(`<w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`);
-                expect(footnote.endsWith(`</w:tbl><w:p><w:r><w:t xml:space="preserve">After</w:t></w:r></w:p></w:footnote>`)).to.equal(
-                    true,
-                );
+                expect(
+                    footnote.endsWith(
+                        `</w:tbl><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:t xml:space="preserve">After</w:t></w:r></w:p></w:footnote>`,
+                    ),
+                ).to.equal(true);
             });
 
             it("should write a footnote given no content without a number, as a Document does", async () => {
@@ -1865,9 +1871,11 @@ describe("from-docx", () => {
                 const footnotes = (await read("word/footnotes.xml"))!;
                 expect(footnotes).to.contain(
                     `<w:footnote w:id="1"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">First</w:t></w:r></w:p>` +
-                        `<w:p><w:r><w:t xml:space="preserve">Second</w:t></w:r></w:p></w:footnote>`,
+                        `<w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:t xml:space="preserve">Second</w:t></w:r></w:p></w:footnote>`,
                 );
-                expect(footnotes).to.contain(`<w:footnote w:id="2"><w:p>${FOOTNOTE_MARK}</w:p></w:footnote>`);
+                expect(footnotes).to.contain(
+                    `<w:footnote w:id="2"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${FOOTNOTE_MARK}</w:p></w:footnote>`,
+                );
             });
 
             it("should not change the footnotes' paragraphs, so they can be given to patchDocument again", async () => {
@@ -1882,7 +1890,7 @@ describe("from-docx", () => {
 
                 await patchOnce();
                 expect(await patchOnce()).to.contain(
-                    `<w:footnote w:id="1"><w:p>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">Reused</w:t></w:r></w:p></w:footnote>`,
+                    `<w:footnote w:id="1"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">Reused</w:t></w:r></w:p></w:footnote>`,
                 );
             });
 
@@ -1939,7 +1947,7 @@ describe("from-docx", () => {
                     '<w:footnoteReference w:id="2"/>',
                 ]);
                 expect(await read("word/footnotes.xml")).to.contain(
-                    `<w:footnote w:id="2"><w:p>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">Its own</w:t></w:r></w:p></w:footnote>`,
+                    `<w:footnote w:id="2"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">Its own</w:t></w:r></w:p></w:footnote>`,
                 );
             });
 
@@ -1961,16 +1969,20 @@ describe("from-docx", () => {
                 });
 
                 const footnotes = (await read("word/footnotes.xml"))!;
-                expect(footnotes).to.contain(`<w:footnote w:id="1"><w:p>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">Carried</w:t>`);
-                expect(footnotes).to.contain(`<w:footnote w:id="2"><w:p>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">Given</w:t>`);
+                expect(footnotes).to.contain(
+                    `<w:footnote w:id="1"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">Carried</w:t>`,
+                );
+                expect(footnotes).to.contain(
+                    `<w:footnote w:id="2"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>${FOOTNOTE_MARK}<w:r><w:t xml:space="preserve">Given</w:t>`,
+                );
                 const endnotes = (await read("word/endnotes.xml"))!;
                 expect(
                     endnotes.match(
-                        /<w:endnote w:id="\d+"><w:p><w:r><w:rPr><w:rStyle w:val="EndnoteReference"\/><\/w:rPr><w:endnoteRef\/><\/w:r><w:r><w:t xml:space="preserve">[^<]+/g,
+                        /<w:endnote w:id="\d+"><w:p><w:pPr><w:pStyle w:val="EndnoteText"\/><\/w:pPr><w:r><w:rPr><w:rStyle w:val="EndnoteReference"\/><\/w:rPr><w:endnoteRef\/><\/w:r><w:r><w:t xml:space="preserve">[^<]+/g,
                     ),
                 ).to.deep.equal([
-                    '<w:endnote w:id="1"><w:p><w:r><w:rPr><w:rStyle w:val="EndnoteReference"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space="preserve">Carried endnote',
-                    '<w:endnote w:id="2"><w:p><w:r><w:rPr><w:rStyle w:val="EndnoteReference"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space="preserve">Given endnote',
+                    '<w:endnote w:id="1"><w:p><w:pPr><w:pStyle w:val="EndnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="EndnoteReference"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space="preserve">Carried endnote',
+                    '<w:endnote w:id="2"><w:p><w:pPr><w:pStyle w:val="EndnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="EndnoteReference"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space="preserve">Given endnote',
                 ]);
                 expect((await read("word/document.xml"))!.match(/<w:(?:foot|end)noteReference w:id="\d+"\/>/g)).to.deep.equal([
                     '<w:footnoteReference w:id="1"/>',

@@ -8,6 +8,7 @@ import { Formatter } from "@export/formatter";
 import { EndnoteRefRun } from "@file/endnotes/endnote/run/endnote-ref-run";
 import { Endnotes } from "@file/endnotes/endnotes";
 import type { NoteContent } from "@file/footnotes";
+import { noteContent } from "@file/footnotes/footnote/note-paragraph";
 import { FootnoteRefRun } from "@file/footnotes/footnote/run/footnote-ref-run";
 import { FootNotes } from "@file/footnotes/footnotes";
 import type { RelationshipType } from "@file/relationships/relationship/relationship";
@@ -56,8 +57,8 @@ type NoteKind = {
     readonly create: {
         /** The part, with the separator lines Word draws above the notes */
         readonly part: () => XmlComponent;
-        /** The run a note starts with, which shows its number */
-        readonly mark: () => XmlComponent;
+        /** A note's paragraphs and tables, starting with its number */
+        readonly content: (children: NoteContent["children"]) => readonly XmlComponent[];
         /** The styles a docx document has for these notes. A note's number is written in the reference style */
         readonly styles: () => readonly XmlComponent[];
     };
@@ -72,7 +73,7 @@ const FOOTNOTES: NoteKind = {
     relationshipType: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes",
     create: {
         part: () => new FootNotes(),
-        mark: () => new FootnoteRefRun(),
+        content: (children) => noteContent(children, "FootnoteText", new FootnoteRefRun()),
         styles: () => [new FootnoteText({}), new FootnoteTextChar({}), new FootnoteReferenceStyle({})],
     },
 };
@@ -86,7 +87,7 @@ const ENDNOTES: NoteKind = {
     relationshipType: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes",
     create: {
         part: () => new Endnotes(),
-        mark: () => new EndnoteRefRun(),
+        content: (children) => noteContent(children, "EndnoteText", new EndnoteRefRun()),
         styles: () => [new EndnoteText({}), new EndnoteTextChar({}), new EndnoteReferenceStyle({})],
     },
 };
@@ -143,22 +144,6 @@ export const formatElement = (component: XmlComponent, context: IContext): Eleme
 export const findIds = (element: Element, names: readonly string[]): readonly number[] => {
     const id = names.includes(element.name ?? "") ? Number(element.attributes?.["w:id"]) : NaN;
     return [...(Number.isInteger(id) ? [id] : []), ...(element.elements ?? []).flatMap((child) => findIds(child, names))];
-};
-
-// A note starts with its number, before the first paragraph's text, as in a Document. It is added to what the
-// paragraph is written as, rather than to the Paragraph, so notes given to more than one patchDocument each have one. A
-// note that starts with something else, such as a table, has its number in a paragraph of its own before it
-const withMark = (content: readonly Element[], mark: Element): readonly Element[] => {
-    if (content.length === 0) {
-        return content;
-    }
-    const [first, ...rest] = content;
-    if (first.name !== "w:p") {
-        return [{ type: "element", name: "w:p", elements: [mark] }, ...content];
-    }
-    const elements = first.elements ?? [];
-    const index = elements[0]?.name === "w:pPr" ? 1 : 0;
-    return [{ ...first, elements: [...elements.slice(0, index), mark, ...elements.slice(index)] }, ...rest];
 };
 
 /**
@@ -252,9 +237,8 @@ const patchNotesOfKind = (
         // A note is written once for each reference to it, but formatted once, so its relationships are only added once
         const contentOfNote = new Map(
             [...new Set(noteOfId.values())].map((note) => {
-                const mark = formatElement(kind.create.mark(), context);
-                const content = note.children.map((child) => formatElement(child, context));
-                return [note, useStyles(renumberLists(renumberFitText(renumberBookmarks(withMark(content, mark)))))];
+                const content = kind.create.content(note.children).map((child) => formatElement(child, context));
+                return [note, useStyles(renumberLists(renumberFitText(renumberBookmarks(content))))];
             }),
         );
 

@@ -340,6 +340,7 @@ describe("File", () => {
                             },
                             {
                                 "w:p": [
+                                    { "w:pPr": [{ "w:pStyle": { _attr: { "w:val": "FootnoteText" } } }] },
                                     {
                                         "w:r": [
                                             {
