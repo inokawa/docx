@@ -12,7 +12,7 @@
 import { SpaceType } from "@file/shared";
 import { XmlAttributeComponent, XmlComponent } from "@file/xml-components";
 
-import { createBegin, createEnd } from "./field";
+import { createBegin, createEnd, createSeparate } from "./field";
 import type { IRunOptions } from "./run";
 import { TextAttributes } from "./text-attributes";
 import { TextRun } from "./text-run";
@@ -61,6 +61,9 @@ export type ISimpleFieldOptions = {
  * written as a complex field in a run (`w:r`), as Word writes them, because Word moves the text around them when it
  * reads them as a `w:fldSimple`. They have no cached value, so one given isn't written.
  *
+ * In the children of a run, such as an `InsertedTextRun`, which can't hold a `w:fldSimple`, a field is written as a
+ * complex field, in the run's formatting.
+ *
  * Reference: http://www.datypic.com/sc/ooxml/e-w_fldSimple-1.html
  *
  * @publicApi
@@ -99,7 +102,11 @@ export class SimpleField extends XmlComponent {
     // Only in the type: with no members of its own, any component, such as a Paragraph, would type check as one
     declare private readonly brand: "SimpleField";
 
-    public constructor(instruction: string, cachedValue?: string | IRunOptions, options: ISimpleFieldOptions = {}) {
+    public constructor(
+        private readonly instruction: string,
+        private readonly cachedValue?: string | IRunOptions,
+        private readonly options: ISimpleFieldOptions = {},
+    ) {
         const marker = MARKER_FIELD.test(instruction);
         super(marker ? "w:r" : "w:fldSimple");
         if (marker) {
@@ -112,6 +119,24 @@ export class SimpleField extends XmlComponent {
         if (cachedValue !== undefined) {
             this.root.push(new TextRun(cachedValue));
         }
+    }
+
+    /**
+     * The field as a complex field, in runs with the formatting given, for a run that has it in its children.
+     *
+     * @internal
+     */
+    public complexField(formatting: IRunOptions): readonly TextRun[] {
+        const runOf = (content: IRunOptions): TextRun =>
+            new TextRun({ ...formatting, text: undefined, break: undefined, children: undefined, ...content });
+        const result = typeof this.cachedValue === "string" ? { text: this.cachedValue } : this.cachedValue;
+        return [
+            runOf({ children: [createBegin(undefined, this.options.locked ? true : undefined)] }),
+            runOf({ children: [new FieldInstructionText(this.instruction)] }),
+            runOf({ children: [createSeparate()] }),
+            ...(result ? [runOf(result)] : []),
+            runOf({ children: [createEnd()] }),
+        ];
     }
 }
 

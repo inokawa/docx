@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { Formatter } from "@export/formatter";
+import { DeletedTextRun, InsertedTextRun } from "@file/track-revision";
 
+import { Paragraph } from "../paragraph";
 import { SimpleField, SimpleMailMergeField } from "./simple-field";
+import { TextRun } from "./text-run";
 
 describe("SimpleField", () => {
     describe("#constructor()", () => {
@@ -146,5 +149,60 @@ describe("SimpleMailMergeField", () => {
                 });
             },
         );
+    });
+});
+
+describe("SimpleField in the children of a run", () => {
+    const change = { id: 1, author: "Author", date: "2024-01-15T10:30:00Z" };
+    const _attr = { "w:id": 1, "w:author": "Author", "w:date": "2024-01-15T10:30:00Z" };
+    const bold = { "w:rPr": [{ "w:b": {} }, { "w:bCs": {} }] };
+    const text = (name: string, value: string): object => ({ [name]: [{ _attr: { "xml:space": "preserve" } }, value] });
+    const char = (type: string): object => ({ "w:fldChar": { _attr: { "w:fldCharType": type } } });
+
+    it("should be written as a complex field in the run's formatting, as a run can't hold a w:fldSimple", () => {
+        const field = new SimpleField("DATE", "today");
+        const tree = new Formatter().format(new InsertedTextRun({ ...change, bold: true, children: ["On ", field, "."] }));
+        expect(tree).to.deep.equal({
+            "w:ins": [
+                { _attr },
+                { "w:r": [bold, text("w:t", "On ")] },
+                { "w:r": [bold, char("begin")] },
+                { "w:r": [bold, text("w:instrText", "DATE")] },
+                { "w:r": [bold, char("separate")] },
+                { "w:r": [bold, text("w:t", "today")] },
+                { "w:r": [bold, char("end")] },
+                { "w:r": [bold, text("w:t", ".")] },
+            ],
+        });
+    });
+
+    it("should be written as deleted in a DeletedTextRun, with the formatting of its cached value", () => {
+        const field = new SimpleField("DATE", { text: "today", bold: true });
+        const tree = new Formatter().format(new DeletedTextRun({ ...change, children: [field] }));
+        expect(tree).to.deep.equal({
+            "w:del": [
+                { _attr },
+                { "w:r": {} },
+                { "w:r": [char("begin")] },
+                { "w:r": [text("w:delInstrText", "DATE")] },
+                { "w:r": [char("separate")] },
+                { "w:r": [bold, text("w:delText", "today")] },
+                { "w:r": [char("end")] },
+            ],
+        });
+    });
+
+    it("should be locked, and have no result when it has no cached value", () => {
+        const field = new SimpleField("DATE", undefined, { locked: true });
+        const tree = new Formatter().format(new Paragraph({ children: [new TextRun({ children: [field] })] }));
+        expect(tree).to.deep.equal({
+            "w:p": [
+                { "w:r": {} },
+                { "w:r": [{ "w:fldChar": { _attr: { "w:fldCharType": "begin", "w:fldLock": true } } }] },
+                { "w:r": [text("w:instrText", "DATE")] },
+                { "w:r": [char("separate")] },
+                { "w:r": [char("end")] },
+            ],
+        });
     });
 });

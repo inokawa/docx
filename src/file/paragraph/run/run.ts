@@ -36,6 +36,7 @@ import { createBegin, createEnd, createSeparate } from "./field";
 import { CurrentSection, NumberOfPages, NumberOfPagesSection, Page } from "./page-number";
 import { type IParagraphRunPropertiesOptions, type IRunPropertiesOptions, RunProperties } from "./properties";
 import { Text, textWithBreaks } from "./run-components/text";
+import type { SimpleField } from "./simple-field";
 
 type IRunOptionsBase = {
     // <xsd:choice>
@@ -188,8 +189,8 @@ const pageNumberFieldOf = (child: string): readonly XmlComponent[] | undefined =
  */
 export class Run extends XmlComponent {
     protected readonly properties: RunProperties;
-    // A run given in the children, such as a FootnoteReferenceRun, or the runs of a page number field, then the run of
-    // the children after it
+    // A run given in the children, such as a FootnoteReferenceRun, or the runs of a field, then the run of the children
+    // after it
     private readonly following: readonly Run[] = [];
 
     public constructor(options: IRunOptions) {
@@ -205,16 +206,15 @@ export class Run extends XmlComponent {
 
         if (options.children) {
             for (const [index, child] of options.children.entries()) {
-                if (elementOf(child) === "w:r") {
-                    // A run can't be inside another, so this run ends before it, and the children after it go in a run
-                    // with this run's properties. The run is known by its element, so one from another copy of docx is
+                const runs =
+                    elementOf(child) === "w:r" ? [child as Run] : (child as Partial<SimpleField> | undefined)?.complexField?.(options);
+                if (runs) {
+                    // A run can't be inside another, nor can a `w:fldSimple`, so this run ends before it, and the children
+                    // after it go in a run with this run's properties. The run is known by its element, so one from another copy of docx is
                     // split out too, rather than written as a `w:r` inside this one, which Word can't open. Every `Run`
                     // writes `w:r`, so this copy's runs are split as before
                     const rest = options.children.slice(index + 1);
-                    this.following = [
-                        child as Run,
-                        ...(rest.length > 0 ? [new Run({ ...options, break: undefined, children: rest })] : []),
-                    ];
+                    this.following = [...runs, ...(rest.length > 0 ? [new Run({ ...options, break: undefined, children: rest })] : [])];
                     break;
                 }
 

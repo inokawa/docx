@@ -13,6 +13,7 @@ import { CurrentSection } from "../../paragraph/run/page-number";
 import { RunProperties } from "../../paragraph/run/properties";
 import { type IRunOptions, PageNumber, type Run } from "../../paragraph/run/run";
 import { textWithBreaks } from "../../paragraph/run/run-components/text";
+import type { SimpleField } from "../../paragraph/run/simple-field";
 import { ChangeAttributes, type IChangedAttributesProperties } from "../track-revision";
 import { withDeletedNames } from "./deleted-content";
 import { DeletedNumberOfPages, DeletedNumberOfPagesSection, DeletedPage } from "./deleted-page-number";
@@ -125,8 +126,8 @@ export class DeletedTextRun extends XmlComponent {
  * @internal
  */
 class DeletedTextRunWrapper extends XmlComponent {
-    // A run given in the children, such as a FootnoteReferenceRun, or the runs of a page number field, then the run of
-    // the children after it
+    // A run given in the children, such as a FootnoteReferenceRun, or the runs of a field, then the run of the children
+    // after it
     private readonly following: readonly XmlComponent[] = [];
 
     public constructor(options: IRunOptions) {
@@ -135,12 +136,14 @@ class DeletedTextRunWrapper extends XmlComponent {
 
         if (options.children) {
             for (const [index, child] of options.children.entries()) {
-                if (elementOf(child) === "w:r") {
-                    // A run can't be inside another, so this run ends before it, and the children after it go in a run
-                    // with this run's properties. The run is known by its element, as in Run, as an ImageRun isn't a Run
+                const runs =
+                    elementOf(child) === "w:r" ? [child as Run] : (child as Partial<SimpleField> | undefined)?.complexField?.(options);
+                if (runs) {
+                    // A run can't be inside another, nor can a `w:fldSimple`, so this run ends before it, and the children
+                    // after it go in a run with this run's properties. The run is known by its element, as in Run, as an ImageRun isn't a Run
                     const rest = options.children.slice(index + 1);
                     this.following = [
-                        child as Run,
+                        ...runs,
                         ...(rest.length > 0 ? [new DeletedTextRunWrapper({ ...options, break: undefined, children: rest })] : []),
                     ];
                     break;
