@@ -2054,6 +2054,7 @@ describe("AbstractNumbering", () => {
                         format: LevelFormat.LOWER_ROMAN,
                         text: "%0.",
                         style: {
+                            // @ts-expect-error -- a level's run can't be highlighted
                             run: { highlight: HighlightColor.YELLOW, highlightComplexScript: true },
                         },
                     },

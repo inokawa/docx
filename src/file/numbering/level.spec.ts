@@ -75,6 +75,7 @@ describe("Level", () => {
                 style: {
                     run: {
                         bold: true,
+                        // @ts-expect-error -- a level's run has no highlight, math or revision
                         highlight: "yellow",
                         math: true,
                         revision: { id: 1, author: "Firstname Lastname", date: "123", bold: false },

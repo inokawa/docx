@@ -323,10 +323,10 @@ export type ILevelsOptions = {
     /** Run and paragraph style properties. */
     readonly style?: {
         /**
-         * Run style properties for the numbering text. Its highlight, math and revision aren't written, since Office
-         * doesn't allow them for a level's number.
+         * Run style properties for the numbering text, without the highlight, math and revision, which Office doesn't allow
+         * for a level's number.
          */
-        readonly run?: IRunStylePropertiesOptions;
+        readonly run?: Omit<IRunStylePropertiesOptions, "highlight" | "math" | "revision">;
         /** Paragraph style properties for the level. */
         readonly paragraph?: ILevelParagraphStylePropertiesOptions;
         /**
